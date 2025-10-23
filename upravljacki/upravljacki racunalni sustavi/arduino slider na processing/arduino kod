@@ -1,0 +1,11 @@
+void setup() {
+  Serial.begin(9600); // Initialize serial communication at 9600 baud rate
+}
+
+void loop() {
+  int vrijednost = analogRead(A0); // Read the analog input (0 to 1023)
+  // Map the value to fit into the range of 0-255, because ControlP5 slider uses 0-255 range
+  int mappedValue = map(vrijednost, 0, 1023, 0, 255); 
+  delay(50); // Delay for stability
+  Serial.write(mappedValue); // Send the mapped value (0-255) over serial
+}

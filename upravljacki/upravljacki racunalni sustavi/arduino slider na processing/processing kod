@@ -1,0 +1,35 @@
+import controlP5.*;
+import processing.serial.*;
+
+ControlP5 cp5;
+Slider slider3;
+Serial myPort;
+
+void setup() {
+  size(400, 400);
+  
+  // Initialize ControlP5 and add the slider
+  cp5 = new ControlP5(this);
+  slider3 = cp5.addSlider("slider3")
+               .setPosition(50, 150)
+               .setSize(200, 20)
+               .setRange(0, 255);  // Set range from 0 to 255 (based on Arduino data)
+
+  // Set up serial communication with the Arduino (use the correct port here)
+  myPort = new Serial(this, "COM6", 9600);
+}
+
+void draw() {
+  background(200);
+  
+  // Read the serial data from Arduino if available
+  if (myPort.available() > 0) {
+    int incomingValue = myPort.read(); // Read the incoming byte (0-255)
+    
+    // Set the slider value to the incoming serial data
+    slider3.setValue(incomingValue);
+    
+    // Display the slider value
+    text("Slider 3 Value: " + incomingValue, 50, 250);
+  }
+}
