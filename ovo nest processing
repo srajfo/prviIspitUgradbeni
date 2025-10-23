@@ -1,0 +1,89 @@
+import controlP5.*;
+import processing.serial.*;
+
+ControlP5 cp5;
+Serial myPort;
+
+Slider temperaturaPlus;
+Slider temperaturaMinus;
+Slider temperaturaRealna;
+
+float stvarnaTemperatura = 0;
+boolean ledOn = false;
+
+void setup() {
+  size(400, 350);
+  cp5 = new ControlP5(this);
+
+  temperaturaPlus = cp5.addSlider("temperaturaPlus")
+                      .setPosition(50, 50)
+                      .setSize(300, 20)
+                      .setRange(1, 10)
+                      .setValue(5)
+                      .setNumberOfTickMarks(10)
+                      .snapToTickMarks(true);
+
+  temperaturaMinus = cp5.addSlider("temperaturaMinus")
+                        .setPosition(50, 100)
+                        .setSize(300, 20)
+                        .setRange(1, 10)
+                        .setValue(5)
+                        .setNumberOfTickMarks(10)
+                        .snapToTickMarks(true);
+
+  temperaturaRealna = cp5.addSlider("Temperatura_°C")
+                         .setPosition(50, 150)
+                         .setSize(300, 20)
+                         .setRange(20, 50)
+                         .setValue(20);
+
+  println(Serial.list());
+  myPort = new Serial(this, "COM8", 9600); 
+}
+
+void draw() {
+  background(220);
+  readSerialData();
+
+  fill(0);
+  textSize(14);
+  text("temperaturaPlus: " + int(temperaturaPlus.getValue()), 50, 80);
+  text("temperaturaMinus: " + int(temperaturaMinus.getValue()), 50, 130);
+  text("Temperatura realna: " + nf(temperaturaRealna.getValue(), 1, 1) + " °C", 50, 190);
+  text("StvarnaTemperatura (X joystick): " + nf(stvarnaTemperatura, 1, 1), 50, 230);
+
+
+  float gornjiPrag = temperaturaRealna.getValue() + temperaturaPlus.getValue();
+  float donjiPrag  = temperaturaRealna.getValue() - temperaturaMinus.getValue();
+
+  if (!ledOn && stvarnaTemperatura > gornjiPrag) {
+    myPort.write('1'); 
+    ledOn = true;
+  } 
+  else if (ledOn && stvarnaTemperatura < donjiPrag) {
+    myPort.write('0'); 
+    ledOn = false;
+  }
+
+
+  fill(ledOn ? color(0, 255, 0) : color(255, 0, 0));
+  ellipse(350, 300, 40, 40);
+
+  delay(20);
+}
+
+void readSerialData() {
+  while (myPort.available() > 0) {
+    String data = myPort.readStringUntil('\n');
+    if (data != null) {
+      data = trim(data);
+      String[] values = split(data, ',');
+      if (values.length >= 3) {
+        int xValue = int(values[0]);
+        stvarnaTemperatura = map(xValue, 0, 1023, 0, 100);
+        float potValue = float(values[2]);
+        temperaturaRealna.setValue(potValue);
+      }
+    }
+  }
+}
