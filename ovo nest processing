@@ -11,8 +11,13 @@ Slider temperaturaRealna;
 float stvarnaTemperatura = 0;
 boolean ledOn = false;
 
+int graphWidth = 500;
+int graphHeight = 150;
+float[] tempHistory = new float[graphWidth];
+int index = 0;
+
 void setup() {
-  size(400, 350);
+  size(600, 400); 
   cp5 = new ControlP5(this);
 
   temperaturaPlus = cp5.addSlider("temperaturaPlus")
@@ -21,7 +26,9 @@ void setup() {
                       .setRange(1, 10)
                       .setValue(5)
                       .setNumberOfTickMarks(10)
-                      .snapToTickMarks(true);
+                      .snapToTickMarks(true)
+                      .setColorCaptionLabel(color(0))
+                      .setColorValueLabel(color(0));
 
   temperaturaMinus = cp5.addSlider("temperaturaMinus")
                         .setPosition(50, 100)
@@ -29,20 +36,25 @@ void setup() {
                         .setRange(1, 10)
                         .setValue(5)
                         .setNumberOfTickMarks(10)
-                        .snapToTickMarks(true);
+                        .snapToTickMarks(true)
+                        .setColorCaptionLabel(color(0))
+                        .setColorValueLabel(color(0));
 
   temperaturaRealna = cp5.addSlider("Temperatura_°C")
                          .setPosition(50, 150)
                          .setSize(300, 20)
                          .setRange(20, 50)
-                         .setValue(20);
+                         .setValue(20)
+                         .setColorCaptionLabel(color(0))
+                         .setColorValueLabel(color(0));
+
 
   println(Serial.list());
-  myPort = new Serial(this, "COM8", 9600); 
+  myPort = new Serial(this, "COM8", 9600);
 }
 
 void draw() {
-  background(220);
+  background(230);
   readSerialData();
 
   fill(0);
@@ -50,26 +62,58 @@ void draw() {
   text("temperaturaPlus: " + int(temperaturaPlus.getValue()), 50, 80);
   text("temperaturaMinus: " + int(temperaturaMinus.getValue()), 50, 130);
   text("Temperatura realna: " + nf(temperaturaRealna.getValue(), 1, 1) + " °C", 50, 190);
-  text("StvarnaTemperatura (X joystick): " + nf(stvarnaTemperatura, 1, 1), 50, 230);
-
+  text("StvarnaTemperatura: " + nf(stvarnaTemperatura, 1, 1) + " °C", 50, 210);
 
   float gornjiPrag = temperaturaRealna.getValue() + temperaturaPlus.getValue();
   float donjiPrag  = temperaturaRealna.getValue() - temperaturaMinus.getValue();
 
+
   if (!ledOn && stvarnaTemperatura > gornjiPrag) {
-    myPort.write('1'); 
+    myPort.write('1');
     ledOn = true;
   } 
   else if (ledOn && stvarnaTemperatura < donjiPrag) {
-    myPort.write('0'); 
+    myPort.write('0');
     ledOn = false;
   }
 
-
-  fill(ledOn ? color(0, 255, 0) : color(255, 0, 0));
-  ellipse(350, 300, 40, 40);
+  drawGraph(gornjiPrag, donjiPrag);
 
   delay(20);
+}
+
+void drawGraph(float gornjiPrag, float donjiPrag) {
+  tempHistory[index] = stvarnaTemperatura;
+  index = (index + 1) % graphWidth;
+
+  int x0 = 50;
+  int y0 = 320;
+  stroke(0);
+  line(x0, y0 - graphHeight, x0, y0);
+  line(x0, y0, x0 + graphWidth, y0);
+
+
+  noFill();
+  stroke(0, 0, 255);
+  beginShape();
+  for (int i = 0; i < graphWidth; i++) {
+    int idx = (index + i) % graphWidth;
+    float val = tempHistory[idx];
+    float y = map(val, 0, 100, y0, y0 - graphHeight);
+    vertex(x0 + i, y);
+  }
+  endShape();
+
+
+  stroke(255, 0, 0);
+  float yGornji = map(gornjiPrag, 0, 100, y0, y0 - graphHeight);
+  line(x0, yGornji, x0 + graphWidth, yGornji);
+  stroke(0, 255, 0);
+  float yDonji = map(donjiPrag, 0, 100, y0, y0 - graphHeight);
+  line(x0, yDonji, x0 + graphWidth, yDonji);
+
+
+  fill(0);
 }
 
 void readSerialData() {
@@ -78,11 +122,11 @@ void readSerialData() {
     if (data != null) {
       data = trim(data);
       String[] values = split(data, ',');
-      if (values.length >= 3) {
-        int xValue = int(values[0]);
-        stvarnaTemperatura = map(xValue, 0, 1023, 0, 100);
-        float potValue = float(values[2]);
-        temperaturaRealna.setValue(potValue);
+      if (values.length == 2) {
+        int potValue = int(values[0]);
+        stvarnaTemperatura = map(potValue, 0, 1023, 0, 100);
+        float tempValue = float(values[1]);
+        temperaturaRealna.setValue(tempValue);
       }
     }
   }
