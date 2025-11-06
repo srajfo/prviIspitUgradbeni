@@ -1,24 +1,21 @@
-int xPin = A0;   
-int yPin = A5;  
-int potPin = A1; 
-int ledPin = 8;  
+int potPin = A0; 
+int tempPin = A1; 
+int ledPin = 8;
+
 void setup() {
   Serial.begin(9600);
   pinMode(ledPin, OUTPUT);
 }
 
 void loop() {
-  int xValue = analogRead(xPin);
-  int yValue = analogRead(yPin);
   int potValue = analogRead(potPin);
+  int tempValue = analogRead(tempPin);
 
 
-  float temperatura = 20.0 + (potValue / 1023.0) * (50.0 - 20.0);
+  float temperatura = 20.0 + (tempValue / 1023.0) * (50.0 - 20.0);
 
 
-  Serial.print(xValue);
-  Serial.print(",");
-  Serial.print(yValue);
+  Serial.print(potValue);
   Serial.print(",");
   Serial.println(temperatura);
 
